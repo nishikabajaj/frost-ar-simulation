@@ -24,6 +24,7 @@ main { flex: 1; min-height: 0; padding: 0 16px; }
   height: 100%; background: var(--card); border-radius: 16px;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
+#simView[hidden], #arView[hidden] { display: none; }
 #simCanvas { height: 100%; width: auto; max-width: 100%; aspect-ratio: 480 / 760; object-fit: contain; }
 #arView { height: 100%; }
 
@@ -56,9 +57,12 @@ body.ar main { padding: 0; }
 }
 #arMsg { margin: 12px 0 0 !important; font-size: 14px; min-height: 1.2em; }
 #arNotice.live { display: none; }
-.badge {
-  position: fixed; z-index: 9998; right: 12px; top: calc(64px + env(safe-area-inset-top));
-  background: rgba(255,255,255,.9); color: var(--ink); font-size: 13px; font-weight: 600;
-  padding: 4px 10px; border-radius: 999px;
+#arStatus {
+  display: none; position: fixed; z-index: 9998;
+  top: calc(68px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  max-width: calc(100vw - 32px); margin: 0; padding: 6px 12px;
+  border-radius: 999px; background: rgba(20,32,52,.78); color: #fff;
+  font-size: 13px; text-align: center;
 }
+#arStatus.active { display: block; }
 @media (max-width: 480px) { #caption { font-size: 16px; } }

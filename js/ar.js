@@ -1,7 +1,4 @@
-/* Marker-based AR (A-Frame + AR.js). Loaded and started only when the user
- * taps "Start camera", so desktop and simulation mode never touch the camera.
- * Under construction: wiring is complete, but real markers/offsets are
- * placeholders in ar-config.js. */
+/* Marker-based AR (A-Frame + AR.js), started only after the user taps. */
 (function (global) {
   'use strict';
   const cfg = global.AR_CONFIG;
@@ -35,13 +32,14 @@
   function markerHtml(name, wU, hU) {
     const m = cfg.markers[name], k = cfg.markerSizeCm;
     // Marker plane is XZ: +x right, +z down the marker image. The plane is laid flat into it.
-    return '<a-marker id="frost-' + name + '" type="pattern" url="' + m.pattern + '" smooth="true" smoothCount="5">' +
+    return '<a-marker id="frost-' + name + '" type="pattern" url="' + m.pattern +
+      '" smooth="true" smoothCount="8" smoothTolerance="0.015" smoothThreshold="2">' +
       '<a-plane id="frost-plane-' + name + '" live-canvas width="' + wU + '" height="' + hU + '"' +
       ' rotation="-90 0 0" position="' + (m.offsetCm.x / k) + ' 0 ' + (m.offsetCm.y / k) + '"' +
       ' material="shader: flat; src: #frostArCanvas; transparent: true; side: double"></a-plane></a-marker>';
   }
 
-  function build() {
+  function build(setMsg) {
     const k = cfg.markerSizeCm, ppc = Reactor.PX_PER_CM;
     const wU = (Reactor.W / ppc) / k, hU = (Reactor.H / ppc) / k;
     const cw = Math.round(Reactor.W * SCALE), ch = Math.round(Reactor.H * SCALE);
@@ -52,12 +50,19 @@
       markerHtml('top', wU, hU) + markerHtml('bottom', wU, hU) +
       '<a-entity camera></a-entity></a-scene>');
     scene = document.getElementById('frostScene');
-    sim = new Reactor.Sim(document.getElementById('frostArCanvas'), { scale: SCALE, dimensions: cfg.showDimensions });
+    sim = new Reactor.Sim(document.getElementById('frostArCanvas'), {
+      scale: SCALE, dimensions: false, overlayOnly: true
+    });
 
     const found = { top: false, bottom: false };
     const pref = cfg.preferMarker, other = pref === 'top' ? 'bottom' : 'top';
     function refresh() {
       document.getElementById('frost-plane-' + other).setAttribute('visible', !found[pref]);
+      if (found.top || found.bottom) {
+        setMsg('Flow overlay tracking the reactor.');
+      } else {
+        setMsg('Point the camera at either 4 cm valve marker.');
+      }
     }
     ['top', 'bottom'].forEach(function (n) {
       const el = document.getElementById('frost-' + n);
@@ -78,7 +83,10 @@
     setMsg('Starting camera…');
     onCamErr = function () { setMsg('Camera blocked. Allow camera access in browser settings and try again.'); };
     global.addEventListener('camera-error', onCamErr);
-    return loadLibs().then(build).then(function () { running = true; setMsg(''); });
+    return loadLibs().then(function () { return build(setMsg); }).then(function () {
+      running = true;
+      setMsg('Point the camera at either 4 cm valve marker.');
+    });
   }
 
   function stop() {

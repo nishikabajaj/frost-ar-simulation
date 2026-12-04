@@ -300,6 +300,7 @@
     this.canvas = canvas;
     this.scale = opts.scale || 2;
     this.dims = opts.dimensions !== false;
+    this.overlayOnly = opts.overlayOnly === true;
     this.background = opts.background || null;
     canvas.width = Math.round(W * this.scale);
     canvas.height = Math.round(H * this.scale);
@@ -351,9 +352,10 @@
     ctx.clearRect(0, 0, W, H);
     if (this.background) { ctx.fillStyle = this.background; ctx.fillRect(0, 0, W, H); }
 
-    // outer tubes
-    tube(ctx, [{ x: CX, y: -6 }, { x: CX, y: TOP_PIPE_Y0 }], 12);
-    tube(ctx, [{ x: CX, y: BOT_PIPE_Y1 }, { x: CX, y: H + 6 }], 12);
+    if (!this.overlayOnly) {
+      tube(ctx, [{ x: CX, y: -6 }, { x: CX, y: TOP_PIPE_Y0 }], 12);
+      tube(ctx, [{ x: CX, y: BOT_PIPE_Y1 }, { x: CX, y: H + 6 }], 12);
+    }
 
     // bubbles at time t
     const bubs = [];
@@ -366,13 +368,15 @@
         bubs.push({ x: b.x0 + b.amp * Math.sin(b.w * age + b.ph), y: y, r: b.r * (1 + 0.35 * prog) });
       }
     }
-    this.placeBeads(s, bubs);
+    if (!this.overlayOnly) this.placeBeads(s, bubs);
 
     /* ----- interior ----- */
     ctx.save();
     vesselPath(ctx); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillRect(0, 0, W, H);
-    if (s.tint > 0.002) { ctx.fillStyle = 'rgba(' + C.gas + ',' + s.tint + ')'; ctx.fillRect(0, 0, W, s.surf + 2); }
+    if (!this.overlayOnly) {
+      ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillRect(0, 0, W, H);
+      if (s.tint > 0.002) { ctx.fillStyle = 'rgba(' + C.gas + ',' + s.tint + ')'; ctx.fillRect(0, 0, W, s.surf + 2); }
+    }
 
     // liquid body with moving surface
     if (s.surf < BOT_PIPE_Y1 - 0.5) {
@@ -387,10 +391,11 @@
       ctx.fillStyle = C.liquid; ctx.fill();
     }
 
-    // plate (flow distributor)
-    ctx.fillStyle = '#6b7a8c';
-    for (let x = IN_L + 3; x < IN_R - 2; x += 14) ctx.fillRect(x, PLATE_TOP, Math.min(9, IN_R - x), PLATE_H);
-    ctx.fillRect(IN_L, PLATE_TOP, 3, PLATE_H); ctx.fillRect(IN_R - 3, PLATE_TOP, 3, PLATE_H);
+    if (!this.overlayOnly) {
+      ctx.fillStyle = '#6b7a8c';
+      for (let x = IN_L + 3; x < IN_R - 2; x += 14) ctx.fillRect(x, PLATE_TOP, Math.min(9, IN_R - x), PLATE_H);
+      ctx.fillRect(IN_L, PLATE_TOP, 3, PLATE_H); ctx.fillRect(IN_R - 3, PLATE_TOP, 3, PLATE_H);
+    }
 
     ctx.restore();
 
@@ -427,23 +432,24 @@
       }
     }
 
-    // beads
-    for (let i = 0; i < NB; i++) {
-      const b = BEADS[i];
-      const wet = smooth((b.y0 - s.reach) / 14 + 0.5) * s.reset;
-      const coat = wet * (0.35 + 0.65 * s.coatK), rr = 4.4 + 0.4 * wet * s.swellK;
-      const x = this.X[i], y = this.Y[i];
-      ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283);
-      ctx.fillStyle = '#f3e8c8'; ctx.fill();
-      ctx.lineWidth = 0.9; ctx.strokeStyle = '#b8a672'; ctx.stroke();
-      if (coat > 0.02) {
-        ctx.lineWidth = 0.9 + 1.3 * coat; ctx.strokeStyle = 'rgba(40,110,200,' + (0.2 + 0.75 * coat) + ')'; ctx.stroke();
+    if (!this.overlayOnly) {
+      for (let i = 0; i < NB; i++) {
+        const b = BEADS[i];
+        const wet = smooth((b.y0 - s.reach) / 14 + 0.5) * s.reset;
+        const coat = wet * (0.35 + 0.65 * s.coatK), rr = 4.4 + 0.4 * wet * s.swellK;
+        const x = this.X[i], y = this.Y[i];
+        ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283);
+        ctx.fillStyle = '#f3e8c8'; ctx.fill();
+        ctx.lineWidth = 0.9; ctx.strokeStyle = '#b8a672'; ctx.stroke();
+        if (coat > 0.02) {
+          ctx.lineWidth = 0.9 + 1.3 * coat; ctx.strokeStyle = 'rgba(40,110,200,' + (0.2 + 0.75 * coat) + ')'; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(x - 1.5, y - 1.5, 1.2, 0, 6.283); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
       }
-      ctx.beginPath(); ctx.arc(x - 1.5, y - 1.5, 1.2, 0, 6.283); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
     }
 
     // submerged tint over beads
-    if (s.surf < BOT_PIPE_Y1 - 0.5) { ctx.fillStyle = 'rgba(47,127,209,0.16)'; ctx.fillRect(IN_L - 12, s.surf, R * 2 + 24, H); }
+    if (!this.overlayOnly && s.surf < BOT_PIPE_Y1 - 0.5) { ctx.fillStyle = 'rgba(47,127,209,0.16)'; ctx.fillRect(IN_L - 12, s.surf, R * 2 + 24, H); }
 
     // bubbles + pops
     for (let i = 0; i < bubs.length; i++) {
@@ -464,19 +470,22 @@
     }
     ctx.restore();
 
-    /* ----- vessel walls ----- */
-    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
-    vesselPath(ctx); ctx.strokeStyle = C.wall; ctx.lineWidth = 6; ctx.stroke();
-    ctx.strokeStyle = C.clear; ctx.lineWidth = 6;           // clear-resin body
-    ctx.beginPath(); ctx.moveTo(IN_L, CH_TOP); ctx.lineTo(IN_L, CH_BOT); ctx.moveTo(IN_R, CH_TOP); ctx.lineTo(IN_R, CH_BOT); ctx.stroke();
-    [CH_TOP, CH_BOT].forEach(function (y) {                  // flanges
-      ctx.fillStyle = C.ring; ctx.strokeStyle = C.outline; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.rect(IN_L - 8, y - 7, R * 2 + 16, 14); ctx.fill(); ctx.stroke();
-    });
+    if (!this.overlayOnly) {
+      ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+      vesselPath(ctx); ctx.strokeStyle = C.wall; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = C.clear; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(IN_L, CH_TOP); ctx.lineTo(IN_L, CH_BOT); ctx.moveTo(IN_R, CH_TOP); ctx.lineTo(IN_R, CH_BOT); ctx.stroke();
+      [CH_TOP, CH_BOT].forEach(function (y) {
+        ctx.fillStyle = C.ring; ctx.strokeStyle = C.outline; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.rect(IN_L - 8, y - 7, R * 2 + 16, 14); ctx.fill(); ctx.stroke();
+      });
+    }
 
     /* ----- vent pipe + exhaust ----- */
-    tube(ctx, [{ x: VP0.x - 7 * D, y: VP0.y + 7 * D }, VE1], HP * 2);
-    tube(ctx, [VE2, VE3, VEND], 12);
+    if (!this.overlayOnly) {
+      tube(ctx, [{ x: VP0.x - 7 * D, y: VP0.y + 7 * D }, VE1], HP * 2);
+      tube(ctx, [VE2, VE3, VEND], 12);
+    }
     if (s.ventFlow > 0.01) {
       ctx.lineCap = 'round';
       for (let i = 0; i < VENT_DOTS.length; i++) {
@@ -490,10 +499,11 @@
       }
     }
 
-    /* ----- valves ----- */
-    drawValve(ctx, CX, TOP_VALVE_Y, Math.PI / 2, s.top);
-    drawValve(ctx, VVC.x, VVC.y, -Math.PI / 4, s.vent);
-    drawValve(ctx, CX, BOT_VALVE_Y, Math.PI / 2, s.bot);
+    if (!this.overlayOnly) {
+      drawValve(ctx, CX, TOP_VALVE_Y, Math.PI / 2, s.top);
+      drawValve(ctx, VVC.x, VVC.y, -Math.PI / 4, s.vent);
+      drawValve(ctx, CX, BOT_VALVE_Y, Math.PI / 2, s.bot);
+    }
 
     /* ----- outlet stream ----- */
     if (s.drain > 0.02) {
@@ -502,7 +512,7 @@
       ctx.fillRect(CX - w / 2, BOT_VALVE_Y + 15, w, H - BOT_VALVE_Y - 15);
     }
 
-    if (this.dims) drawDims(ctx);
+    if (this.dims && !this.overlayOnly) drawDims(ctx);
   };
 
   global.Reactor = { Sim: Sim, STEPS: STEPS, START: START, TOTAL: TOTAL, stepAt: stepAt, W: W, H: H, PX_PER_CM: 30 };

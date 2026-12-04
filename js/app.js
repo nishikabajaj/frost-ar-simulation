@@ -24,7 +24,7 @@
   const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const arAllowed = phone || /[?&]ar=1/.test(location.search);   // ?ar=1 for testing on a laptop webcam
-  let mode = 'sim', badge = null;
+  let mode = 'sim';
 
   function setMode(m) {
     if (m === mode) return;
@@ -36,9 +36,9 @@
     $('btnSim').setAttribute('aria-pressed', String(!ar)); $('btnAr').setAttribute('aria-pressed', String(ar));
     if (ar) {
       $('arNotice').classList.remove('live'); $('arMsg').textContent = '';
+      $('arStatus').classList.remove('active'); $('arStatus').textContent = '';
     } else {
       FrostAR.stop();
-      if (badge) { badge.remove(); badge = null; }
     }
   }
 
@@ -47,10 +47,13 @@
   if (!arAllowed) { $('btnAr').disabled = true; $('btnAr').title = 'AR is available on phones'; }
 
   $('btnStartAr').addEventListener('click', function () {
-    FrostAR.start(function (m) { $('arMsg').textContent = m; }).then(function () {
+    FrostAR.start(function (m) {
+      $('arMsg').textContent = m;
+      $('arStatus').textContent = m;
+    }).then(function () {
+      if (mode !== 'ar') { FrostAR.stop(); return; }
       $('arNotice').classList.add('live');
-      badge = document.createElement('div'); badge.className = 'badge'; badge.textContent = 'AR under construction';
-      document.body.appendChild(badge);
+      $('arStatus').classList.add('active');
     }).catch(function (e) {
       if (!$('arMsg').textContent) $('arMsg').textContent = e.message;
     });
