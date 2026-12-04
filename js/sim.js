@@ -348,6 +348,10 @@
 
   Sim.prototype.render = function (t) {
     const s = stateAt(t), ctx = this.ctx;
+    const liquidFill = this.overlayOnly ? 'rgba(0,96,255,0.62)' : C.liquid;
+    const liquidSolid = this.overlayOnly ? 'rgba(0,78,255,0.98)' : C.liquidSolid;
+    const gasColor = this.overlayOnly ? '0,245,255' : C.gas;
+    const liquidRgb = this.overlayOnly ? '0,116,255' : '47,127,209';
     ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (this.background) { ctx.fillStyle = this.background; ctx.fillRect(0, 0, W, H); }
@@ -365,7 +369,8 @@
       const y = BUB_Y0 - b.v * age;
       if (y > s.surf) {
         const prog = (BUB_Y0 - y) / (BUB_Y0 - SURF);
-        bubs.push({ x: b.x0 + b.amp * Math.sin(b.w * age + b.ph), y: y, r: b.r * (1 + 0.35 * prog) });
+        const visibilityBoost = this.overlayOnly ? 1.25 : 1;
+        bubs.push({ x: b.x0 + b.amp * Math.sin(b.w * age + b.ph), y: y, r: b.r * (1 + 0.35 * prog) * visibilityBoost });
       }
     }
     if (!this.overlayOnly) this.placeBeads(s, bubs);
@@ -382,13 +387,20 @@
     if (s.surf < BOT_PIPE_Y1 - 0.5) {
       const dimple = 5 * s.gasIn * ramp(t, 10, 10.6) * smooth((420 - s.surf) / 20);
       const amp = 0.7 + 2.2 * s.liqIn + 2.2 * s.F;
+      const surface = [];
       ctx.beginPath();
       for (let x = IN_L - 12; x <= IN_R + 12; x += 4) {
         const y = s.surf + amp * Math.sin(x * 0.09 + t * 3.1) + 0.5 * Math.sin(x * 0.17 - t * 2.3) - dimple * Math.exp(-Math.pow((x - CX) / 55, 2));
+        surface.push({ x: x, y: y });
         x === IN_L - 12 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       }
       ctx.lineTo(IN_R + 12, H); ctx.lineTo(IN_L - 12, H); ctx.closePath();
-      ctx.fillStyle = C.liquid; ctx.fill();
+      ctx.fillStyle = liquidFill; ctx.fill();
+      if (this.overlayOnly) {
+        ctx.beginPath();
+        surface.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+        ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();
+      }
     }
 
     if (!this.overlayOnly) {
@@ -402,8 +414,12 @@
     // liquid stream from the top
     if (s.liqIn > 0.02) {
       const w = 9 * s.liqIn * (0.92 + 0.08 * Math.sin(t * 9));
-      ctx.fillStyle = C.liquidSolid;
+      ctx.fillStyle = liquidSolid;
       ctx.fillRect(CX - w / 2, -6, w, s.surf + 6);
+      if (this.overlayOnly) {
+        ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.strokeRect(CX - w / 2, -6, w, s.surf + 6);
+      }
     }
 
     // nitrogen streaks (above liquid surface only)
@@ -414,8 +430,8 @@
         const y = ((t * 170 * g.sp + g.ph * GAS_LEN) % GAS_LEN) - 10;
         if (y > s.surf - 2 || y < -8) continue;
         const x = CX + g.xo * dotHalfW(y) + Math.sin(y * 0.05 + g.wb) * 1.5;
-        const a = s.gasIn * 0.85 * clamp((s.surf - y) / 14, 0, 1);
-        ctx.strokeStyle = 'rgba(' + C.gas + ',' + a + ')'; ctx.lineWidth = 1.8;
+        const a = s.gasIn * (this.overlayOnly ? 1 : 0.85) * clamp((s.surf - y) / 14, 0, 1);
+        ctx.strokeStyle = 'rgba(' + gasColor + ',' + a + ')'; ctx.lineWidth = this.overlayOnly ? 2.8 : 1.8;
         ctx.beginPath(); ctx.moveTo(x, y - 9 * g.sp); ctx.lineTo(x, y); ctx.stroke();
       }
     }
@@ -427,7 +443,8 @@
     if (s.liqIn > 0.05 && s.surf < BOT_PIPE_Y1 - 2) {
       for (let k = 0; k < 2; k++) {
         const ph = (t * 1.6 + k * 0.5) % 1, rx = 6 + 28 * ph;
-        ctx.strokeStyle = 'rgba(47,127,209,' + (1 - ph) * 0.6 * s.liqIn + ')'; ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(' + liquidRgb + ',' + (1 - ph) * (this.overlayOnly ? 0.9 : 0.6) * s.liqIn + ')';
+        ctx.lineWidth = this.overlayOnly ? 2.2 : 1.4;
         ctx.beginPath(); ctx.ellipse(CX, s.surf, rx, rx * 0.2, 0, 0, 6.283); ctx.stroke();
       }
     }
@@ -455,8 +472,9 @@
     for (let i = 0; i < bubs.length; i++) {
       const b = bubs[i];
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283);
-      ctx.fillStyle = 'rgba(' + C.gas + ',0.18)'; ctx.fill();
-      ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(' + C.gas + ',0.9)'; ctx.stroke();
+      ctx.fillStyle = this.overlayOnly ? 'rgba(' + gasColor + ',0.38)' : 'rgba(' + gasColor + ',0.18)'; ctx.fill();
+      ctx.lineWidth = this.overlayOnly ? 2.2 : 1.3;
+      ctx.strokeStyle = this.overlayOnly ? 'rgba(255,255,255,0.98)' : 'rgba(' + gasColor + ',0.9)'; ctx.stroke();
       ctx.beginPath(); ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.22, 0, 6.283);
       ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
     }
@@ -464,7 +482,8 @@
       const dt = t - BUBBLES[i].tp;
       if (dt > 0 && dt < 0.5) {
         const k = dt / 0.5, rx = 4 + 14 * k;
-        ctx.strokeStyle = 'rgba(' + C.gas + ',' + (1 - k) * 0.7 + ')'; ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(' + gasColor + ',' + (1 - k) * 0.9 + ')';
+        ctx.lineWidth = this.overlayOnly ? 2 : 1.2;
         ctx.beginPath(); ctx.ellipse(BUBBLES[i].x0, s.surf, rx, rx * 0.25, 0, 0, 6.283); ctx.stroke();
       }
     }
@@ -494,8 +513,8 @@
         let k = 1; while (k < v.cum.length - 1 && v.cum[k] < d) k++;
         const f = (d - v.cum[k - 1]) / (v.cum[k] - v.cum[k - 1]);
         const x = lerp(v.pts[k - 1].x, v.pts[k].x, f), y = lerp(v.pts[k - 1].y, v.pts[k].y, f);
-        ctx.fillStyle = 'rgba(' + C.gas + ',' + 0.85 * s.ventFlow + ')';
-        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(' + gasColor + ',' + 0.98 * s.ventFlow + ')';
+        ctx.beginPath(); ctx.arc(x, y, this.overlayOnly ? 3.2 : 2.2, 0, 6.283); ctx.fill();
       }
     }
 
@@ -508,8 +527,12 @@
     /* ----- outlet stream ----- */
     if (s.drain > 0.02) {
       const w = 9 * s.drain * (0.94 + 0.06 * Math.sin(t * 11));
-      ctx.fillStyle = C.liquidSolid;
+      ctx.fillStyle = liquidSolid;
       ctx.fillRect(CX - w / 2, BOT_VALVE_Y + 15, w, H - BOT_VALVE_Y - 15);
+      if (this.overlayOnly) {
+        ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.strokeRect(CX - w / 2, BOT_VALVE_Y + 15, w, H - BOT_VALVE_Y - 15);
+      }
     }
 
     if (this.dims && !this.overlayOnly) drawDims(ctx);

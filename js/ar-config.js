@@ -4,10 +4,11 @@ window.AR_CONFIG = {
 
   // offsetCm = vector from the marker centre to the centre of the overlay
   //            (x to the right, y downward, in the marker's own plane).
-  // These initial offsets place the overlay centre between the valve markers.
+  // The tested marker centres are about 13.6 cm apart; symmetric offsets keep
+  // the overlay in the same place when tracking switches between them.
   markers: {
-    top:    { pattern: 'markers/patt.hiro',  offsetCm: { x: 0, y: 11.3 } },
-    bottom: { pattern: 'markers/patt.kanji', offsetCm: { x: 0, y: -8.1 } }
+    top:    { pattern: 'markers/patt.hiro',  offsetCm: { x: 0, y: 6.8 } },
+    bottom: { pattern: 'markers/patt.kanji', offsetCm: { x: 0, y: -6.8 } }
   },
 
   // Prefer the upper target while both valve targets are in view.

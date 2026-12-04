@@ -17,9 +17,9 @@ Static site, no build step. Two modes:
 
 ## Set up AR markers
 
-Print the Hiro and Kanji markers at **4 cm square**, including the black border. `markers/hiro.png` is the Hiro artwork; generate or download the matching standard AR.js Kanji marker for `markers/patt.kanji`. Attach one flat marker near each valve end, facing the same side of the reactor. Keep at least one marker visible while moving between views. Avoid wrapping a marker around the curved printed surface.
+Print `markers/frost-ar-markers-letter.pdf` at **Actual Size / 100%** with “Fit to Page” disabled. The black outer square on each marker is 4 cm. Mount the cards on a flat, rigid bracket fixed to the stand near the top and bottom valve ends; do not attach them directly to the curved reactor tube. Keep them upright, facing the same way, and keep at least one in view while moving between angles.
 
-Open the deployed HTTPS site, tap **AR → Start camera**, and point at either marker. If the flow overlay is displaced, adjust the corresponding `offsetCm` in `js/ar-config.js`. These values are initial estimates based on the simulation dimensions and valve positions; final alignment depends on the printed marker placement.
+Open the deployed HTTPS site, tap **AR → Start camera**, and point at either marker. The current offsets in `js/ar-config.js` are set for markers about 13.6 cm apart, based on the test photo. If you move the cards, set the top and bottom `offsetCm.y` values to opposite halves of their centre-to-centre distance.
 
 AR uses the existing 2D flow animation as a transparent, marker-locked overlay. It deliberately omits the vessel shell, valves, dimensions, and bead artwork so the camera shows the actual printed parts. The overlay is not a full 3D model; marker tracking and viewing angle can affect alignment, especially if a marker is viewed edge-on.
 
